@@ -3,17 +3,77 @@
 @tailwind utilities;
 
 @layer base {
+  html,
   body {
-    @apply bg-[#070b14] text-slate-100;
+    background-color: #0f1115;
+    color: #edf0f5;
+    font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 13px;
   }
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: #6e7787 !important;
+  font-size: 10px !important;
+  opacity: 0.7;
+}
+
+.react-flow__attribution a {
+  color: #6e7787 !important;
+}
+
+.react-flow__controls {
+  border: 1px solid #282e39 !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+  background: #15181e !important;
+  box-shadow: none !important;
+}
+
 .react-flow__controls button {
-  background: #0f172a !important;
-  border-color: #334155 !important;
-  color: #cbd5e1 !important;
+  background: #15181e !important;
+  border-color: #282e39 !important;
+  color: #9ba3b2 !important;
+  width: 26px !important;
+  height: 26px !important;
 }
 
 .react-flow__controls button:hover {
-  background: #1e293b !important;
+  background: #1c2028 !important;
+  color: #edf0f5 !important;
+}
+
+/* Keep React Flow handles invisible so no floating grey squares protrude */
+.react-flow__handle {
+  opacity: 0 !important;
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: none !important;
+  pointer-events: none !important;
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f1115;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #282e39;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #374050;
 }

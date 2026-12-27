@@ -1,124 +1,202 @@
-import { ShieldAlert, CheckCircle2, Activity } from "lucide-react";
 import type { ApiDiffResponse, PacketWitness } from "../types/ir";
 
 interface Props {
   diff: ApiDiffResponse | null;
+  mode: "findings" | "traffic";
 }
 
-const RISK_BADGE: Record<string, string> = {
-  UNSHADOWS_DANGEROUS_RULE: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-  BLOCKS_ACTIVE_TRAFFIC: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  EXPANDS_EXPOSURE: "bg-orange-500/20 text-orange-300 border-orange-500/40",
-  SAFE_COVERED_EQUIVALENT: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
-  SAFE_ZERO_OBSERVED_IMPACT: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+const RISK_META: Record<string, { label: string; color: string }> = {
+  UNSHADOWS_DANGEROUS_RULE: { label: "Unshadows dangerous rule", color: "#e05d5d" },
+  BLOCKS_ACTIVE_TRAFFIC: { label: "Blocks active traffic", color: "#e09b3d" },
+  EXPANDS_EXPOSURE: { label: "Expands exposure", color: "#e09b3d" },
+  SAFE_COVERED_EQUIVALENT: { label: "Safe (covered equivalent)", color: "#4ea1d3" },
+  SAFE_ZERO_OBSERVED_IMPACT: { label: "Safe (0 observed hits)", color: "#4ab07a" },
 };
 
 function fmtPkt(w: PacketWitness): string {
   if (w.protocol_number === 1) {
-    return `ICMP ${w.src_ip} → ${w.dst_ip} (type=${w.icmp_type ?? "*"}/code=${w.icmp_code ?? "*"})`;
+    return `ICMP ${w.src_ip} → ${w.dst_ip} (type ${w.icmp_type ?? "*"}/${w.icmp_code ?? "*"})`;
   }
   return `${w.protocol.toUpperCase()} ${w.src_ip}:${w.src_port ?? "*"} → ${w.dst_ip}:${w.dst_port ?? "*"}`;
 }
 
-export function CounterexamplePanel({ diff }: Props) {
+export function CounterexamplePanel({ diff, mode }: Props) {
   if (!diff) return null;
 
+  if (mode === "traffic") {
+    const corrRows = diff.correlations.flatMap((c) => c.assessments);
+    if (corrRows.length === 0) {
+      return (
+        <div className="px-4 py-6 font-sans text-[13px] text-[#6e7787]">
+          No observed telemetry log attached to this scenario. Upload a PCAP, Zeek conn.log, or VPC
+          Flow Log to correlate active traffic.
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full overflow-x-auto">
+        <table className="w-full min-w-[920px] border-collapse text-left">
+          <thead className="border-b border-[#282e39] bg-[#0f1115] font-sans text-[11px] font-medium text-[#6e7787]">
+            <tr>
+              <th className="px-4 py-2">Rule ID</th>
+              <th className="px-3 py-2">Group</th>
+              <th className="px-3 py-2">Change</th>
+              <th className="px-3 py-2 text-right">Observed Hits</th>
+              <th className="px-3 py-2">Classification</th>
+              <th className="px-3 py-2">Evidence</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#282e39]/70 text-[12px]">
+            {corrRows.map((a, idx) => {
+              const meta = RISK_META[a.classification] ?? {
+                label: a.classification,
+                color: "#9ba3b2",
+              };
+              return (
+                <tr key={idx} className="transition-colors hover:bg-[#1c2028]">
+                  <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[11.5px] text-[#edf0f5]">
+                    {a.rule_id}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] text-[#9ba3b2]">
+                    {a.group_id}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 font-sans capitalize text-[#9ba3b2]">
+                    {a.change_kind}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[12px] tabular-nums text-[#edf0f5]">
+                    {a.total_hits}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2.5">
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-sans text-[11px] font-medium"
+                      style={{
+                        color: meta.color,
+                        borderColor: `${meta.color}44`,
+                        backgroundColor: `${meta.color}12`,
+                      }}
+                    >
+                      <span
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ backgroundColor: meta.color }}
+                      />
+                      {meta.label}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 font-sans text-[12px] text-[#9ba3b2]">
+                    {a.reasons.join("; ")}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
   const invResults = diff.invariants?.results ?? [];
-  const corrRows = diff.correlations.flatMap((c) => c.assessments);
   const deltaWitnesses = diff.diffs.flatMap((d) => [
-    ...d.newly_allowed.map((w) => ({ scope: d.scope, kind: "newly_allowed", w })),
-    ...d.newly_blocked.map((w) => ({ scope: d.scope, kind: "newly_blocked", w })),
+    ...d.newly_allowed.map((w) => ({ scope: d.scope, kind: "allow" as const, w })),
+    ...d.newly_blocked.map((w) => ({ scope: d.scope, kind: "block" as const, w })),
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-rose-400" />
-          <h2 className="text-sm font-semibold text-slate-100">Invariants & Counterexample Witnesses</h2>
-        </div>
+    <div className="w-full overflow-x-auto">
+      <table className="w-full min-w-[920px] border-collapse text-left">
+        <thead className="border-b border-[#282e39] bg-[#0f1115] font-sans text-[11px] font-medium text-[#6e7787]">
+          <tr>
+            <th className="whitespace-nowrap px-4 py-2">Status</th>
+            <th className="whitespace-nowrap px-3 py-2">Type</th>
+            <th className="whitespace-nowrap px-3 py-2">Scope / Rule</th>
+            <th className="whitespace-nowrap px-3 py-2">Concrete Z3 Witness Packet</th>
+            <th className="whitespace-nowrap px-3 py-2">Rule Transition</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#282e39]/70 text-[12px]">
+          {invResults.map((inv) => (
+            <tr
+              key={inv.invariant_id}
+              className="transition-colors hover:bg-[#1c2028]"
+              style={{
+                borderLeft: `2px solid ${inv.passed ? "#4ab07a" : "#e05d5d"}`,
+              }}
+            >
+              <td className="whitespace-nowrap px-4 py-2.5">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-sans text-[11px] font-medium"
+                  style={{
+                    color: inv.passed ? "#4ab07a" : "#e05d5d",
+                    borderColor: inv.passed ? "#4ab07a44" : "#e05d5d44",
+                    backgroundColor: inv.passed ? "#4ab07a12" : "#e05d5d12",
+                  }}
+                >
+                  {inv.passed ? "Pass" : "Fail"}
+                </span>
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 font-sans text-[#9ba3b2]">Invariant</td>
+              <td className="whitespace-nowrap px-3 py-2.5">
+                <div className="font-mono text-[11.5px] text-[#edf0f5]">{inv.invariant_id}</div>
+                <div className="font-mono text-[11px] text-[#6e7787]">{inv.target}</div>
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] tabular-nums text-[#e05d5d]">
+                {inv.violation_witness ? `${fmtPkt(inv.violation_witness)} (${inv.violation_witness.direction})` : "—"}
+              </td>
+              <td className="whitespace-nowrap px-3 py-2.5 font-sans text-[11.5px] text-[#9ba3b2]">
+                {inv.kind === "must_block" ? "Must block" : "Must allow"}
+              </td>
+            </tr>
+          ))}
 
-        {invResults.length > 0 && (
-          <div className="mb-4 space-y-2">
-            {invResults.map((inv) => (
-              <div
-                key={inv.invariant_id}
-                className={`rounded-lg border p-3 ${
-                  inv.passed
-                    ? "border-emerald-500/20 bg-emerald-950/15"
-                    : "border-rose-500/40 bg-rose-950/25"
-                }`}
+          {deltaWitnesses.map((item, i) => {
+            const isAdd = item.kind === "allow";
+            const color = isAdd ? "#e09b3d" : "#4ea1d3";
+            return (
+              <tr
+                key={i}
+                className="transition-colors hover:bg-[#1c2028]"
+                style={{ borderLeft: `2px solid ${color}` }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {inv.passed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                    ) : (
-                      <ShieldAlert className="h-4 w-4 text-rose-400" />
-                    )}
-                    <span className="font-mono text-xs font-semibold text-slate-100">{inv.invariant_id}</span>
-                    <span className="text-[11px] text-slate-400">{inv.target}</span>
-                  </div>
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${inv.passed ? "text-emerald-300" : "text-rose-300"}`}>
-                    {inv.passed ? "PASS" : "FAIL"}
+                <td className="whitespace-nowrap px-4 py-2.5">
+                  <span
+                    className="inline-flex items-center rounded-md border px-2 py-0.5 font-sans text-[11px] font-medium"
+                    style={{
+                      color,
+                      borderColor: `${color}44`,
+                      backgroundColor: `${color}12`,
+                    }}
+                  >
+                    {isAdd ? "Newly allowed" : "Newly blocked"}
                   </span>
-                </div>
-                {inv.violation_witness && (
-                  <div className="mt-2 rounded bg-slate-950/80 px-2.5 py-1.5 font-mono text-[11px] text-rose-200">
-                    Witness: {fmtPkt(inv.violation_witness)} ({inv.violation_witness.direction})
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="max-h-56 space-y-2 overflow-auto">
-          {deltaWitnesses.length === 0 ? (
-            <p className="text-xs text-slate-500">Policies are mathematically equivalent — no counterexample packets.</p>
-          ) : (
-            deltaWitnesses.map((item, i) => (
-              <div key={i} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 font-mono text-[11px]">
-                <div className="flex items-center justify-between">
-                  <span className={item.kind === "newly_allowed" ? "text-rose-300" : "text-amber-300"}>
-                    {item.kind === "newly_allowed" ? "+ NEWLY ALLOWED" : "- NEWLY BLOCKED"}
-                  </span>
-                  <span className="text-slate-500">{item.scope}</span>
-                </div>
-                <div className="mt-1 text-slate-100">{fmtPkt(item.w)}</div>
-                <div className="mt-0.5 text-slate-400">
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-sans text-[#9ba3b2]">
+                  Policy diff
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] text-[#9ba3b2]">
+                  {item.scope}
+                </td>
+                <td
+                  className="whitespace-nowrap px-3 py-2.5 font-mono text-[11.5px] tabular-nums"
+                  style={{ color: "#edf0f5" }}
+                >
+                  {fmtPkt(item.w)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-[#6e7787]">
                   {item.w.before_rule_id ?? "none"} → {item.w.after_rule_id ?? "none"}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+                </td>
+              </tr>
+            );
+          })}
 
-      {corrRows.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <div className="mb-3 flex items-center gap-2">
-            <Activity className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-sm font-semibold text-slate-100">Observed-Traffic Risk Correlation</h2>
-          </div>
-          <div className="max-h-60 space-y-2 overflow-auto">
-            {corrRows.map((a, i) => (
-              <div key={i} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-slate-200">{a.rule_id}</span>
-                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${RISK_BADGE[a.classification] ?? ""}`}>
-                    {a.classification}
-                  </span>
-                </div>
-                <div className="mt-1 text-[11px] text-slate-400">
-                  {a.group_id} · {a.change_kind} · <span className="text-slate-200">{a.total_hits} hits</span>
-                </div>
-                <div className="mt-1 text-[11px] text-slate-300">{a.reasons.join("; ")}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+          {invResults.length === 0 && deltaWitnesses.length === 0 && (
+            <tr>
+              <td colSpan={5} className="px-4 py-6 font-sans text-[13px] text-[#4ab07a]">
+                Policies are mathematically equivalent — no violations or counterexample packets.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }

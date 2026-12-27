@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Radio, Info, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import type { DiagnosticReport } from "../types/ir";
 
 interface Props {
@@ -15,37 +15,35 @@ interface Props {
   }) => void;
 }
 
-const SEV_STYLE: Record<string, string> = {
-  critical: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-  high: "bg-orange-500/20 text-orange-300 border-orange-500/40",
-  medium: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  low: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40",
-  info: "bg-slate-700/40 text-sky-300 border-sky-500/30",
+const SEV_COLOR: Record<string, string> = {
+  critical: "#e05d5d",
+  high: "#e09b3d",
+  medium: "#e09b3d",
+  low: "#4ea1d3",
+  info: "#4ea1d3",
 };
 
 export function PcapTimeline({ pcaps, hasDemoCa, report, loading, onRunDiagnose }: Props) {
-  const [selectedPcap, setSelectedPcap] = useState(pcaps[0] ?? "pmtud_black_hole.pcap");
+  const [selectedPcap, setSelectedPcap] = useState(
+    pcaps.includes("pmtud_black_hole.pcap") ? "pmtud_black_hole.pcap" : (pcaps[0] ?? "")
+  );
   const [useDemoCa, setUseDemoCa] = useState(true);
   const [pcapFile, setPcapFile] = useState<File | null>(null);
   const [caFile, setCaFile] = useState<File | null>(null);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-        <div className="flex items-center gap-2">
-          <Radio className="h-4 w-4 text-cyan-400" />
-          <h2 className="text-sm font-semibold text-slate-100">PCAP Root-Cause Timeline</h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#282e39] px-4 py-2">
+        <div className="flex items-center gap-3">
           <select
+            aria-label="PCAP capture"
             value={selectedPcap}
             onChange={(e) => {
               setSelectedPcap(e.target.value);
               setPcapFile(null);
               onRunDiagnose({ pcapName: e.target.value, useDemoCa: useDemoCa && hasDemoCa });
             }}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            className="h-7 rounded-md border border-[#282e39] bg-[#0f1115] px-2.5 font-mono text-[11.5px] text-[#edf0f5] focus:border-[#4ea1d3] focus:outline-none"
           >
             {pcaps.map((p) => (
               <option key={p} value={p}>
@@ -53,24 +51,19 @@ export function PcapTimeline({ pcaps, hasDemoCa, report, loading, onRunDiagnose 
               </option>
             ))}
           </select>
+          {report && (
+            <span className="font-sans text-[12px] text-[#6e7787]">
+              <span className="font-mono tabular-nums text-[#9ba3b2]">{report.packets_analyzed}</span>{" "}
+              IPv4 packets · skipped{" "}
+              <span className="font-mono tabular-nums">{report.skipped_non_ipv4}</span> IPv6 /{" "}
+              <span className="font-mono tabular-nums">{report.skipped_non_ip}</span> non-IP
+            </span>
+          )}
+        </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500">
-            <Upload className="h-3 w-3" />
-            Upload PCAP
-            <input
-              type="file"
-              accept=".pcap,.pcapng"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0] ?? null;
-                setPcapFile(f);
-                if (f) onRunDiagnose({ pcapFile: f, trustedCa: caFile, useDemoCa: !caFile && useDemoCa && hasDemoCa });
-              }}
-            />
-          </label>
-
+        <div className="flex items-center gap-2">
           {hasDemoCa && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-300">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-sans text-[12px] text-[#9ba3b2]">
               <input
                 type="checkbox"
                 checked={useDemoCa}
@@ -83,63 +76,88 @@ export function PcapTimeline({ pcaps, hasDemoCa, report, loading, onRunDiagnose 
                     useDemoCa: e.target.checked && !caFile,
                   });
                 }}
-                className="rounded border-slate-700 bg-slate-950"
+                className="h-3.5 w-3.5 rounded border-[#282e39] bg-[#0f1115] accent-[#e09b3d]"
               />
               Check Demo CA
             </label>
           )}
-          <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300">
-            +CA PEM
+
+          <label className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[#282e39] bg-[#0f1115] px-2.5 font-sans text-[12px] text-[#9ba3b2] transition-colors hover:bg-[#1c2028] hover:text-[#edf0f5]">
+            <Upload className="h-3.5 w-3.5" />
+            Upload PCAP
+            <input
+              type="file"
+              accept=".pcap,.pcapng"
+              className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setPcapFile(f);
+                if (f) {
+                  onRunDiagnose({
+                    pcapFile: f,
+                    trustedCa: caFile,
+                    useDemoCa: !caFile && useDemoCa && hasDemoCa,
+                  });
+                }
+              }}
+            />
+          </label>
+
+          <label className="inline-flex h-7 cursor-pointer items-center rounded-md border border-[#282e39] bg-[#0f1115] px-2.5 font-sans text-[12px] text-[#9ba3b2] transition-colors hover:bg-[#1c2028] hover:text-[#edf0f5]">
+            {caFile ? caFile.name : "Custom CA"}
             <input
               type="file"
               accept=".pem,.crt,.cer"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => setCaFile(e.target.files?.[0] ?? null)}
             />
           </label>
         </div>
       </div>
 
-      {loading && <div className="py-6 text-center text-xs text-slate-400">Streaming PCAP…</div>}
+      {loading && (
+        <div className="px-4 py-6 font-sans text-[13px] text-[#6e7787]">
+          Streaming capture via PcapReader…
+        </div>
+      )}
 
       {!loading && report && (
-        <div className="mt-4 space-y-4">
-          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-            <span>
-              File: <strong className="font-mono text-slate-200">{report.pcap_path}</strong>
-            </span>
-            <span>IPv4 packets: {report.packets_analyzed}</span>
-            <span>Skipped IPv6: {report.skipped_non_ipv4}</span>
-            <span>Skipped non-IP: {report.skipped_non_ip}</span>
-          </div>
-
+        <div className="divide-y divide-[#282e39]">
           {report.findings.length === 0 ? (
-            <div className="rounded-lg border border-emerald-500/20 bg-emerald-950/15 p-4 text-xs text-emerald-300">
-              No deterministic faults detected in this capture.
+            <div className="px-4 py-5 font-sans text-[13px] text-[#4ab07a]">
+              No deterministic faults detected in <span className="font-mono">{report.pcap_path}</span>.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="divide-y divide-[#282e39]/70">
               {report.findings.map((f, i) => {
-                const isTls13 = f.category === "tls_13_encrypted_cert_notice";
+                const color = SEV_COLOR[f.severity] ?? "#9ba3b2";
                 return (
                   <div
                     key={i}
-                    className={`rounded-lg border p-3 ${
-                      isTls13
-                        ? "border-sky-500/30 bg-sky-950/20"
-                        : "border-slate-800 bg-slate-950/80"
-                    }`}
+                    className="px-4 py-2.5"
+                    style={{ borderLeft: `2px solid ${color}` }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        {isTls13 && <Info className="h-4 w-4 text-sky-400" />}
-                        <span className="text-xs font-semibold text-slate-100">{f.title}</span>
+                        <span className="font-sans text-[13px] font-medium text-[#edf0f5]">
+                          {f.title}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#6e7787]">{f.category}</span>
                       </div>
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${SEV_STYLE[f.severity] ?? ""}`}>
+                      <span
+                        className="rounded-md border px-2 py-0.5 font-sans text-[11px] font-medium capitalize"
+                        style={{
+                          color,
+                          borderColor: `${color}44`,
+                          backgroundColor: `${color}12`,
+                        }}
+                      >
                         {f.severity}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-slate-300">{f.detail}</p>
+                    <p className="mt-1 font-sans text-[12px] leading-relaxed text-[#9ba3b2]">
+                      {f.detail}
+                    </p>
                   </div>
                 );
               })}
@@ -147,18 +165,24 @@ export function PcapTimeline({ pcaps, hasDemoCa, report, loading, onRunDiagnose 
           )}
 
           {report.timeline.length > 0 && (
-            <div className="border-t border-slate-800 pt-3">
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                Chronological Wire Timeline
-              </h3>
-              <div className="space-y-2 border-l border-slate-700 pl-4">
+            <div className="bg-[#0f1115] px-4 py-3">
+              <div className="mb-2 font-sans text-[11px] font-medium text-[#6e7787]">
+                Chronological Wire Events
+              </div>
+              <div className="space-y-1.5 border-l border-[#282e39] pl-3.5">
                 {report.timeline.map((ev, i) => (
-                  <div key={i} className="relative text-xs">
-                    <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border border-cyan-400 bg-slate-950" />
-                    <div className="font-mono text-[11px] text-slate-400">
-                      {new Date(ev.timestamp * 1000).toISOString()} · {ev.protocol} · {ev.src} → {ev.dst}
-                    </div>
-                    <div className="text-slate-200">{ev.summary}</div>
+                  <div key={i} className="relative flex flex-wrap items-baseline gap-x-3 text-[12px]">
+                    <span className="absolute -left-[18px] top-[6px] h-1.5 w-1.5 rounded-full bg-[#6e7787]" />
+                    <span className="font-mono text-[11px] tabular-nums text-[#6e7787]">
+                      {new Date(ev.timestamp * 1000).toISOString()}
+                    </span>
+                    <span className="font-mono text-[11px] font-medium text-[#e09b3d]">
+                      {ev.protocol}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#9ba3b2]">
+                      {ev.src} → {ev.dst}
+                    </span>
+                    <span className="font-sans text-[#edf0f5]">{ev.summary}</span>
                   </div>
                 ))}
               </div>
