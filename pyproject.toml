@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Pre-flight firewall & network-policy blast-radius verifier backed by the Z3 SMT solver"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "Apache-2.0" }
+license = { text = "MIT" }
 authors = [{ name = "BlastProof Contributors" }]
 dependencies = [
     "pydantic>=2.7,<3.0",

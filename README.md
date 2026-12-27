@@ -1,11 +1,14 @@
 # BlastProof
 
+[![CI](https://github.com/sakhi383/blastproof/actions/workflows/ci.yml/badge.svg)](https://github.com/sakhi383/blastproof/actions/workflows/ci.yml)
+[![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-3776ab.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **Pre-flight firewall & network-policy blast-radius verifier and packet-level root-cause debugger — mathematically proven by Z3.**
 
-> **Core Thesis (Design Rule #1):** Never let an LLM guess whether a network policy change is safe. Every reachability, shadowing, redundancy, asymmetry, and blast-radius claim in BlastProof is proven by the **Z3 SMT solver** over a normalized packet-space IR with concrete counterexample packets. Any AI/LLM remediation feature consumes *only* Z3-verified JSON outputs — and every AI-proposed patch is re-verified by Z3 in a closed feedback loop against the original unmodified invariants before it is surfaced.
-
 ![BlastProof Dashboard Preview](docs/demo-screenshot.png)
-<!-- Replace docs/demo-screenshot.png with a captured GIF/screenshot of the React Flow dashboard -->
+
+> **Core Thesis (Design Rule #1):** Never let an LLM guess whether a network policy change is safe. Every reachability, shadowing, redundancy, asymmetry, and blast-radius claim in BlastProof is proven by the **Z3 SMT solver** over a normalized packet-space IR with concrete counterexample packets. Any AI/LLM remediation feature consumes *only* Z3-verified JSON outputs — and every AI-proposed patch is re-verified by Z3 in a closed feedback loop against the original unmodified invariants before it is surfaced.
 
 ---
 
