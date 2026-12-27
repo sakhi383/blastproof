@@ -1,0 +1,63 @@
+namespaces:
+  payments:
+    env: prod
+    tier: pci
+  data:
+    env: prod
+    tier: stateful
+  security:
+    env: prod
+    tier: core
+  monitoring:
+    env: prod
+    tier: ops
+pods:
+- name: payments-svc-0
+  namespace: payments
+  ip: 10.30.0.10
+  labels:
+    app: payments
+  ports:
+    http: 8080
+- name: payments-svc-1
+  namespace: payments
+  ip: 10.30.0.11
+  labels:
+    app: payments
+  ports:
+    http: 8080
+- name: checkout-api-0
+  namespace: payments
+  ip: 10.30.0.20
+  labels:
+    app: checkout
+  ports:
+    http: 8080
+- name: postgres-primary
+  namespace: data
+  ip: 10.50.0.10
+  labels:
+    app: postgres
+  ports:
+    pg: 5432
+- name: redis-0
+  namespace: data
+  ip: 10.50.1.10
+  labels:
+    app: redis
+  ports:
+    redis: 6379
+- name: vault-0
+  namespace: security
+  ip: 10.40.0.10
+  labels:
+    app: vault
+  ports:
+    api: 8200
+- name: prometheus-0
+  namespace: monitoring
+  ip: 10.60.0.10
+  labels:
+    app: prometheus
+  ports:
+    metrics: 9090

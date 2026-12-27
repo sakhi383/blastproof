@@ -1,0 +1,64 @@
+{
+  "scenario": "enterprise-multi-tier-v1",
+  "planted_bugs": {
+    "nacl_shadowed_rules": [
+      {
+        "group_id": "aws-nacl-acl-prod-app",
+        "rule_number": 150,
+        "reason": "shadowed by DENY rule_number=100"
+      },
+      {
+        "group_id": "aws-nacl-acl-prod-app",
+        "rule_number": 900,
+        "reason": "shadowed by ALLOW rule_number=220"
+      }
+    ],
+    "nacl_unshadow_on_delete_trap": {
+      "group_id": "aws-nacl-acl-prod-app",
+      "removed_rule_number": 100,
+      "exposed_rule_number": 150,
+      "exposed_action": "allow",
+      "dst_port": 5432
+    },
+    "nacl_asymmetric_return_bug": {
+      "group_id": "aws-nacl-acl-prod-app",
+      "outbound_dst": "203.0.113.0/24",
+      "outbound_port": 443,
+      "expected_kinds": [
+        "outbound_initiated",
+        "icmp_pmtud"
+      ]
+    },
+    "iptables_shadowed_rule": {
+      "group_id": "iptables-input",
+      "src_ip": "10.99.1.0/24",
+      "dst_port": 5432,
+      "shadowed_by_src": "10.99.0.0/16"
+    },
+    "stale_zero_hit_rule": {
+      "group_id": "aws-nacl-acl-prod-app",
+      "rule_number": 180,
+      "src_cidr": "198.18.99.0/24",
+      "dst_port": 9999
+    },
+    "active_payment_to_db_flow": {
+      "src_ip": "10.30.0.10",
+      "dst_ip": "10.50.0.10",
+      "dst_port": 5432,
+      "protocol": "tcp",
+      "hits": 25
+    },
+    "after_invariant_violations": [
+      "no-inet-to-db-nacl",
+      "no-inet-to-db-sg",
+      "payments-to-postgres"
+    ],
+    "after_invariant_passes": [
+      "payments-to-vault"
+    ]
+  },
+  "traffic": {
+    "pcap_packet_count": 62,
+    "flow_count": 6
+  }
+}

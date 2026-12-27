@@ -1,0 +1,1581 @@
+{
+  "format_version": "1.2",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_security_group.edge_alb",
+          "type": "aws_security_group",
+          "name": "edge_alb",
+          "values": {
+            "id": "sg-edge-alb",
+            "name": "prod-edge-alb",
+            "ingress": [
+              {
+                "protocol": "tcp",
+                "from_port": 443,
+                "to_port": 443,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "description": "public https"
+              },
+              {
+                "protocol": "tcp",
+                "from_port": 80,
+                "to_port": 80,
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "description": "http redirect"
+              }
+            ],
+            "egress": [
+              {
+                "protocol": "tcp",
+                "from_port": 8443,
+                "to_port": 8443,
+                "security_groups": [
+                  "sg-api-gateway"
+                ],
+                "description": "alb to api"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_security_group.postgres",
+          "type": "aws_security_group",
+          "name": "postgres",
+          "values": {
+            "id": "sg-postgres",
+            "name": "prod-postgres",
+            "ingress": [
+              {
+                "protocol": "tcp",
+                "from_port": 5432,
+                "to_port": 5432,
+                "cidr_blocks": [
+                  "10.30.0.0/24"
+                ],
+                "description": "payments to postgres"
+              },
+              {
+                "protocol": "icmp",
+                "from_port": 8,
+                "to_port": 0,
+                "cidr_blocks": [
+                  "10.60.0.0/24"
+                ],
+                "description": "monitoring echo request"
+              }
+            ],
+            "egress": [
+              {
+                "protocol": "tcp",
+                "from_port": 443,
+                "to_port": 443,
+                "cidr_blocks": [
+                  "10.50.0.0/16"
+                ],
+                "description": "backup s3 endpoint"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_security_group.payments",
+          "type": "aws_security_group",
+          "name": "payments",
+          "values": {
+            "id": "sg-payments",
+            "name": "prod-payments",
+            "ingress": [
+              {
+                "protocol": "tcp",
+                "from_port": 8080,
+                "to_port": 8080,
+                "security_groups": [
+                  "sg-api-gateway"
+                ],
+                "description": "api to payments"
+              }
+            ],
+            "egress": [
+              {
+                "protocol": "tcp",
+                "from_port": 5432,
+                "to_port": 5432,
+                "cidr_blocks": [
+                  "10.50.0.10/32"
+                ],
+                "description": "active payments to db"
+              }
+            ]
+          }
+        },
+        {
+          "address": "aws_security_group.vault",
+          "type": "aws_security_group",
+          "name": "vault",
+          "values": {
+            "id": "sg-vault",
+            "name": "prod-vault",
+            "ingress": [
+              {
+                "protocol": "tcp",
+                "from_port": 8200,
+                "to_port": 8200,
+                "security_groups": [
+                  "sg-payments"
+                ],
+                "description": "payments to vault"
+              }
+            ],
+            "egress": []
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_0",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_0",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.0.0/24"
+            ],
+            "description": "partner api 0"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_1",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_1",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.1.0/24"
+            ],
+            "description": "partner api 1"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_2",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_2",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.2.0/24"
+            ],
+            "description": "partner api 2"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_3",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_3",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.3.0/24"
+            ],
+            "description": "partner api 3"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_4",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_4",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.4.0/24"
+            ],
+            "description": "partner api 4"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_5",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_5",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.5.0/24"
+            ],
+            "description": "partner api 5"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_6",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_6",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.6.0/24"
+            ],
+            "description": "partner api 6"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_7",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_7",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.7.0/24"
+            ],
+            "description": "partner api 7"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_8",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_8",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.8.0/24"
+            ],
+            "description": "partner api 8"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_9",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_9",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.9.0/24"
+            ],
+            "description": "partner api 9"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_10",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_10",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.10.0/24"
+            ],
+            "description": "partner api 10"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_11",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_11",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.11.0/24"
+            ],
+            "description": "partner api 11"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_12",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_12",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.12.0/24"
+            ],
+            "description": "partner api 12"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_13",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_13",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.13.0/24"
+            ],
+            "description": "partner api 13"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_14",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_14",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.14.0/24"
+            ],
+            "description": "partner api 14"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_15",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_15",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.15.0/24"
+            ],
+            "description": "partner api 15"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_16",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_16",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.16.0/24"
+            ],
+            "description": "partner api 16"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_17",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_17",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.17.0/24"
+            ],
+            "description": "partner api 17"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_18",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_18",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.18.0/24"
+            ],
+            "description": "partner api 18"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_19",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_19",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.19.0/24"
+            ],
+            "description": "partner api 19"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_20",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_20",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.20.0/24"
+            ],
+            "description": "partner api 20"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_21",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_21",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.21.0/24"
+            ],
+            "description": "partner api 21"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_22",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_22",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.22.0/24"
+            ],
+            "description": "partner api 22"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_23",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_23",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.23.0/24"
+            ],
+            "description": "partner api 23"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_24",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_24",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.24.0/24"
+            ],
+            "description": "partner api 24"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_25",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_25",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.25.0/24"
+            ],
+            "description": "partner api 25"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_26",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_26",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.26.0/24"
+            ],
+            "description": "partner api 26"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_27",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_27",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.27.0/24"
+            ],
+            "description": "partner api 27"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_28",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_28",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.28.0/24"
+            ],
+            "description": "partner api 28"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_29",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_29",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.29.0/24"
+            ],
+            "description": "partner api 29"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_30",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_30",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.30.0/24"
+            ],
+            "description": "partner api 30"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_31",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_31",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.31.0/24"
+            ],
+            "description": "partner api 31"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_32",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_32",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.32.0/24"
+            ],
+            "description": "partner api 32"
+          }
+        },
+        {
+          "address": "aws_security_group_rule.payments_partner_33",
+          "type": "aws_security_group_rule",
+          "name": "payments_partner_33",
+          "values": {
+            "security_group_id": "sg-payments",
+            "type": "egress",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "cidr_blocks": [
+              "198.51.33.0/24"
+            ],
+            "description": "partner api 33"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_0",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_0",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9100,
+            "to_port": 9100,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 0"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_1",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_1",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9101,
+            "to_port": 9101,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 1"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_2",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_2",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9102,
+            "to_port": 9102,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 2"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_3",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_3",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9103,
+            "to_port": 9103,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 3"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_4",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_4",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9104,
+            "to_port": 9104,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 4"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_5",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_5",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9105,
+            "to_port": 9105,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 5"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_6",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_6",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9106,
+            "to_port": 9106,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 6"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_7",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_7",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9107,
+            "to_port": 9107,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 7"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_8",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_8",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9108,
+            "to_port": 9108,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 8"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_9",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_9",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9109,
+            "to_port": 9109,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 9"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_10",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_10",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9110,
+            "to_port": 9110,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 10"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_ingress_rule.mon_scrape_11",
+          "type": "aws_vpc_security_group_ingress_rule",
+          "name": "mon_scrape_11",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 9111,
+            "to_port": 9111,
+            "cidr_ipv4": "10.60.0.0/24",
+            "description": "prometheus scrape 11"
+          }
+        },
+        {
+          "address": "aws_vpc_security_group_egress_rule.payments_vault",
+          "type": "aws_vpc_security_group_egress_rule",
+          "name": "payments_vault",
+          "values": {
+            "security_group_id": "sg-payments",
+            "ip_protocol": "tcp",
+            "from_port": 8200,
+            "to_port": 8200,
+            "referenced_security_group_id": "sg-vault",
+            "description": "payments to vault 8200"
+          }
+        },
+        {
+          "address": "aws_network_acl.app_tier",
+          "type": "aws_network_acl",
+          "name": "app_tier",
+          "values": {
+            "id": "acl-prod-app",
+            "tags": {
+              "Name": "prod-app-nacl"
+            },
+            "ingress": [
+              {
+                "rule_no": 100,
+                "protocol": "tcp",
+                "action": "deny",
+                "cidr_block": "0.0.0.0/0",
+                "from_port": 5432,
+                "to_port": 5432
+              },
+              {
+                "rule_no": 110,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.30.0.0/24",
+                "from_port": 5432,
+                "to_port": 5432
+              },
+              {
+                "rule_no": 150,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "0.0.0.0/0",
+                "from_port": 5432,
+                "to_port": 5432
+              },
+              {
+                "rule_no": 180,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "198.18.99.0/24",
+                "from_port": 9999,
+                "to_port": 9999
+              },
+              {
+                "rule_no": 190,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.30.0.0/24",
+                "from_port": 8200,
+                "to_port": 8200
+              },
+              {
+                "rule_no": 200,
+                "protocol": "icmp",
+                "action": "allow",
+                "cidr_block": "10.60.0.0/24",
+                "from_port": 8,
+                "to_port": 0
+              },
+              {
+                "rule_no": 220,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.100.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 230,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.101.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 240,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.102.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 250,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.103.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 260,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.104.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 270,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.105.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 280,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.106.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 290,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.107.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 300,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.108.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 310,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.109.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 320,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.110.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 330,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.111.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 340,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.112.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 350,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.113.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 360,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.114.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 370,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.115.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 380,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.116.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 390,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.117.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 400,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.118.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 410,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.119.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 420,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.120.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 430,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.121.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 440,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.122.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 450,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.123.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 460,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.124.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 470,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.125.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 480,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.126.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 490,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.127.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 500,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.128.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 510,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.129.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 520,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.130.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 530,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.131.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 540,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.132.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 550,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.133.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 560,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.134.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 570,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.135.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 580,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.136.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 590,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.137.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 600,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.138.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 610,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.139.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 620,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.140.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 630,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.141.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 640,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.142.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 650,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.143.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 660,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.144.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 670,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.145.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 680,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.146.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 690,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.147.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 700,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.148.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 710,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.149.0.0/24",
+                "from_port": 8443,
+                "to_port": 8443
+              },
+              {
+                "rule_no": 900,
+                "protocol": "tcp",
+                "action": "deny",
+                "cidr_block": "10.100.0.128/25",
+                "from_port": 8443,
+                "to_port": 8443
+              }
+            ],
+            "egress": [
+              {
+                "rule_no": 100,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "203.0.113.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 110,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.40.0.0/24",
+                "from_port": 8200,
+                "to_port": 8200
+              },
+              {
+                "rule_no": 120,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.50.0.0/24",
+                "from_port": 5432,
+                "to_port": 5432
+              },
+              {
+                "rule_no": 130,
+                "protocol": "udp",
+                "action": "allow",
+                "cidr_block": "10.0.0.2/32",
+                "from_port": 53,
+                "to_port": 53
+              },
+              {
+                "rule_no": 200,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.150.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 210,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.151.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 220,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.152.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 230,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.153.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 240,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.154.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 250,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.155.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 260,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.156.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 270,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.157.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 280,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.158.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 290,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.159.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 300,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.160.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 310,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.161.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 320,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.162.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 330,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.163.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 340,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.164.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 350,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.165.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 360,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.166.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 370,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.167.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 380,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.168.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 390,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.169.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 400,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.170.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 410,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.171.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 420,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.172.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 430,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.173.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 440,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.174.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 450,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.175.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 460,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.176.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              },
+              {
+                "rule_no": 470,
+                "protocol": "tcp",
+                "action": "allow",
+                "cidr_block": "10.177.0.0/24",
+                "from_port": 443,
+                "to_port": 443
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

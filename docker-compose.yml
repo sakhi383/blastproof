@@ -1,0 +1,21 @@
+services:
+  blastproof:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - BLASTPROOF_CORS_ORIGINS=http://localhost:8000,http://127.0.0.1:8000
+      - BLASTPROOF_OLLAMA_URL=http://ollama:11434
+      - BLASTPROOF_OLLAMA_MODEL=qwen2.5-coder:7b
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  ollama_data:

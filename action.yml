@@ -1,0 +1,84 @@
+name: "BlastProof Policy Verifier"
+description: "Pre-flight firewall & network-policy blast-radius verifier backed by Z3 SMT solver."
+author: "BlastProof Contributors"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  before:
+    description: "Path to baseline policy file"
+    required: true
+  after:
+    description: "Path to proposed policy file"
+    required: true
+  inventory:
+    description: "Optional SG or Kubernetes inventory file"
+    required: false
+    default: ""
+  invariants:
+    description: "Optional YAML invariants file"
+    required: false
+    default: ""
+  traffic:
+    description: "Optional PCAP, Zeek conn.log, or AWS VPC Flow Log"
+    required: false
+    default: ""
+  sarif-output:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "blastproof-results.sarif"
+  markdown-output:
+    description: "Output path for Markdown PR comment"
+    required: false
+    default: "blastproof-pr.md"
+  fail-on-findings:
+    description: "Fail the workflow step when exit code is non-zero"
+    required: false
+    default: "true"
+
+outputs:
+  sarif-file:
+    description: "Path to generated SARIF 2.1.0 report"
+    value: ${{ inputs.sarif-output }}
+  markdown-file:
+    description: "Path to generated Markdown PR comment"
+    value: ${{ inputs.markdown-output }}
+  exit-code:
+    description: "BlastProof CLI exit code (0=clean, 1=findings, 2=error)"
+    value: ${{ steps.verify.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
+
+    - name: Install BlastProof
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+
+    - name: Run BlastProof diff
+      id: verify
+      shell: bash
+      run: |
+        set +e
+        ARGS=(--before "${{ inputs.before }}" --after "${{ inputs.after }}")
+        if [[ -n "${{ inputs.inventory }}" ]]; then ARGS+=(--inventory "${{ inputs.inventory }}"); fi
+        if [[ -n "${{ inputs.invariants }}" ]]; then ARGS+=(--invariants "${{ inputs.invariants }}"); fi
+        if [[ -n "${{ inputs.traffic }}" ]]; then ARGS+=(--traffic "${{ inputs.traffic }}"); fi
+
+        blastproof diff "${ARGS[@]}" --format sarif --output "${{ inputs.sarif-output }}"
+        CODE=$?
+        blastproof diff "${ARGS[@]}" --format markdown --output "${{ inputs.markdown-output }}" || true
+        echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+        if [[ "$CODE" -eq 2 ]]; then
+          exit 2
+        fi
+        if [[ "${{ inputs.fail-on-findings }}" == "true" && "$CODE" -ne 0 ]]; then
+          exit "$CODE"
+        fi
+        exit 0

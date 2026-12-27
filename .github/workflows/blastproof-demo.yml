@@ -1,0 +1,35 @@
+name: BlastProof Demo PR Check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "fixtures/**"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  verify-enterprise-fixture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify Terraform PR diff (expect findings, upload SARIF)
+        uses: ./
+        with:
+          before: fixtures/enterprise_before/tfplan.json
+          after: fixtures/enterprise_after/tfplan.json
+          inventory: fixtures/enterprise_before/sg_inventory.json
+          invariants: fixtures/invariants.yaml
+          traffic: fixtures/traffic/vpc_flow.log
+          sarif-output: blastproof-results.sarif
+          markdown-output: blastproof-pr.md
+          fail-on-findings: "false"
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: blastproof-results.sarif
